@@ -191,7 +191,7 @@ if choice == "📅 Calendar & Booking":
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute(
-        f"SELECT id, time, client_name, service, price, duration FROM appointments WHERE date = {ph} ORDER BY time ASC",
+        f"SELECT id, time, client_name, service, price, duration FROM appointments WHERE date = {current_placeholder} ORDER BY time ASC",
         (str(view_date),),
     )
     appointments_list = cursor.fetchall()
