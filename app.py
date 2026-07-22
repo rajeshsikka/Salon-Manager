@@ -7,13 +7,27 @@ import streamlit as st
 # 1. DATABASE SETUP & FUNCTIONS
 # ==========================================
 
-
 def get_db_connection():
-    """Establishes a local SQLite database connection."""
-    conn = sqlite3.connect("salon.db", check_same_thread=False)
-    # Return rows as dictionaries for easier manipulation
-    conn.row_factory = sqlite3.Row
-    return conn
+    """
+    Connects to PostgreSQL in the cloud if deployed, 
+    otherwise falls back to local SQLite for your VS Code environment.
+    """
+    # Check if we are running in Streamlit Cloud Secrets environment
+    if "DATABASE_URL" in st.secrets:
+        import psycopg2
+        from psycopg2.extras import RealDictCursor
+        
+        # Connects directly to Neon/Supabase safely using secure secrets
+        conn = psycopg2.connect(st.secrets["DATABASE_URL"])
+        
+        # This acts like row_factory = sqlite3.Row so your tables display exactly the same
+        conn.cursor_factory = RealDictCursor
+        return conn
+    else:
+        # Fall back to your local VS Code environment setup
+        conn = sqlite3.connect("salon.db", check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        return conn
 
 
 def init_db():
