@@ -161,17 +161,19 @@ if choice == "📅 Calendar & Booking":
             else:
                 conn = get_db_connection()
                 cursor = conn.cursor()
+                
+                # CHANGED: Replaced all '?' placeholders with '%s' for PostgreSQL compatibility
                 cursor.execute(
                     """
                     INSERT INTO appointments (client_name, date, time, service, price, duration)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """,
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
                     (
                         client_name,
                         str(app_date),
                         str(app_time)[:5],
                         service,
-                        price,
+                        float(price),
                         int(duration)
                     ),
                 )
