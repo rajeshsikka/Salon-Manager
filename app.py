@@ -29,16 +29,15 @@ def get_db_connection():
         conn.row_factory = sqlite3.Row
         return conn
 
-
 def init_db():
-    """Creates tables if they do not exist yet."""
+    """Creates tables using PostgreSQL native syntax."""
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Appointments Table
+    # 1. Appointments Table (Changed AUTOINCREMENT to SERIAL)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS appointments (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             client_name TEXT NOT NULL,
             date TEXT NOT NULL,
             time TEXT NOT NULL,
@@ -49,10 +48,10 @@ def init_db():
         )
     """)
 
-    # Inventory Table
+    # 2. Inventory Table (Changed AUTOINCREMENT to SERIAL)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS inventory (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             product_name TEXT UNIQUE NOT NULL,
             vendor_name TEXT,
             stock_level INTEGER NOT NULL,
@@ -61,23 +60,21 @@ def init_db():
         )
     """)
 
-    # Expenses Table
-    cursor.execute(
-        """
+    # 3. Expenses Table (Changed AUTOINCREMENT to SERIAL)
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS expenses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             date TEXT NOT NULL,
             category TEXT NOT NULL,
             description TEXT,
             amount REAL NOT NULL
         )
-    """
-    )
+    """)
 
-    # Product Sales Ledger Table (Tracks product sales separately)
+    # 4. Sales Ledger Table (Changed AUTOINCREMENT to SERIAL)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS product_sales (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             date TEXT NOT NULL,
             product_name TEXT NOT NULL,
             quantity INTEGER NOT NULL,
@@ -86,22 +83,30 @@ def init_db():
         )
     """)
 
-    # Insert some dummy inventory products if table is completely empty
-    cursor.execute("SELECT COUNT(*) FROM inventory")
-    if cursor.fetchone()[0] == 0:
+    # --- HANDLING DUMMY DATA FOR CLOUD ---
+    # We must explicitly check if the inventory has items using PostgreSQL styles
+    cursor.execute("SELECT COUNT(*) FROM inventory;")
+    count_row = cursor.fetchone()
+    
+    # In psycopg2, fetching from RealDictCursor returns a dictionary
+    # or a tuple depending on configurations. We safeguard it here:
+    count = count_row['count'] if isinstance(count_row, dict) else count_row[0]
+
+    if count == 0:
         dummy_products = [
-            ("Shampoo Pro 1L", 10, 25.00),
-            ("Argan Hair Oil", 5, 18.50),
-            ("Hydrating Conditioner", 8, 22.00),
+            ("Shampoo Pro 1L", "Supplier A", 10, 10.00, 25.00),
+            ("Argan Hair Oil", "Supplier B", 5, 8.50, 18.50),
+            ("Hydrating Conditioner", "Supplier A", 8, 9.00, 22.00)
         ]
+        # Added columns vendor_name and wholesale_cost to match your updated schema
         cursor.executemany(
-            "INSERT INTO inventory (product_name, stock_level, retail_price) VALUES (?, ?, ?)",
-            dummy_products,
+            """INSERT INTO inventory (product_name, vendor_name, stock_level, wholesale_cost, retail_price) 
+               VALUES (%s, %s, %s, %s, %s)""",
+            dummy_products
         )
 
     conn.commit()
     conn.close()
-
 
 # Initialize database tables on startup
 init_db()
